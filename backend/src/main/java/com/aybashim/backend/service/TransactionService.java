@@ -45,6 +45,9 @@ public class TransactionService {
 
     public Transaction save(Transaction transaction) {
         AppUser user = currentUser.get();
+        // This endpoint only creates. A client-sent id would turn save() into an update of
+        // whatever row has that id, including another user's transaction.
+        transaction.setId(null);
         normalizeAndValidate(transaction);
         transaction.setUser(user);
         categoryClassifier.categorize(transaction, user.getName());
@@ -58,6 +61,7 @@ public class TransactionService {
 
         for (Transaction tx : transactions) {
             try {
+                tx.setId(null);
                 normalizeAndValidate(tx);
                 tx.setUser(user);
                 categoryClassifier.categorize(tx, user.getName());

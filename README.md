@@ -112,10 +112,10 @@ Backend varsayilanlari `backend/src/main/resources/application.properties` icind
 | `JPA_DDL_AUTO` | Hibernate schema modu | `update` |
 | `JPA_SHOW_SQL` | SQL loglarini gosterir | `false` |
 | `JPA_OPEN_IN_VIEW` | JPA open-in-view modu | `false` |
-| `APP_JWT_SECRET` | Token imzalama secret'i | `change-this-secret-before-production` |
+| `APP_JWT_SECRET` | Token imzalama secret'i (en az 32 byte) | yoksa her baslangicta rastgele uretilir |
 | `APP_JWT_EXPIRATION_HOURS` | Token gecerlilik suresi | `24` |
 
-Gercek ortamda `APP_JWT_SECRET` ve `DB_PASSWORD` mutlaka environment variable olarak verilmelidir. Gercek secret veya parola repository'ye eklenmemelidir.
+Gercek ortamda `APP_JWT_SECRET` ve `DB_PASSWORD` mutlaka environment variable olarak verilmelidir. `APP_JWT_SECRET` verilmezse uygulama rastgele bir secret kullanir (token'lar sahte uretilemez ama her yeniden baslatmada oturumlar kapanir). Uretmek icin: `openssl rand -base64 48`. Gercek secret veya parola repository'ye eklenmemelidir.
 
 ## Kurulum
 

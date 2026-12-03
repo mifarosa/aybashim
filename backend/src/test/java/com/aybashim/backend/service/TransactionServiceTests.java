@@ -52,6 +52,21 @@ class TransactionServiceTests {
         verify(repository, never()).save(transaction);
     }
 
+    @Test
+    void saveIgnoresClientSentIdSoItCannotOverwriteAnotherRow() {
+        AppUser user = user();
+        Transaction transaction = validTransaction();
+        transaction.setId(42L); // e.g. the id of someone else's transaction
+
+        when(currentUser.get()).thenReturn(user);
+        when(repository.save(transaction)).thenReturn(transaction);
+
+        transactionService.save(transaction);
+
+        assertThat(transaction.getId()).isNull();
+        verify(repository).save(transaction);
+    }
+
     private Transaction validTransaction() {
         Transaction transaction = new Transaction();
         transaction.setDate(LocalDate.of(2026, 7, 10));
