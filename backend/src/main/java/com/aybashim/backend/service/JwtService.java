@@ -1,12 +1,16 @@
 package com.aybashim.backend.service;
 
 import com.aybashim.backend.model.AppUser;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.regex.Matcher;
@@ -15,16 +19,36 @@ import java.util.regex.Pattern;
 @Service
 public class JwtService {
 
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
+    static final String PLACEHOLDER_SECRET = "change-this-secret-before-production";
+    private static final int MIN_SECRET_BYTES = 32;
     private static final Base64.Encoder URL_ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder URL_DECODER = Base64.getUrlDecoder();
     private static final Pattern SUBJECT_PATTERN = Pattern.compile("\"sub\"\\s*:\\s*(\\d+)");
     private static final Pattern EXPIRATION_PATTERN = Pattern.compile("\"exp\"\\s*:\\s*(\\d+)");
 
-    @Value("${app.jwt.secret:change-this-secret-before-production}")
+    @Value("${app.jwt.secret:" + PLACEHOLDER_SECRET + "}")
     private String secret;
 
     @Value("${app.jwt.expiration-hours:24}")
     private long expirationHours;
+
+    /**
+     * The placeholder secret is public (it is in the repository), so anyone could sign tokens with it.
+     * When APP_JWT_SECRET is not set, use a random per-process secret instead: tokens then stop working
+     * after a restart, but they can never be forged.
+     */
+    @PostConstruct
+    void checkSecret() {
+        if (secret == null || secret.isBlank() || PLACEHOLDER_SECRET.equals(secret)) {
+            byte[] random = new byte[MIN_SECRET_BYTES];
+            new SecureRandom().nextBytes(random);
+            secret = Base64.getEncoder().encodeToString(random);
+            log.warn("APP_JWT_SECRET is not set: using a random secret, sessions end on every restart");
+        } else if (secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
+            log.warn("APP_JWT_SECRET is shorter than {} bytes; use a long random value in production", MIN_SECRET_BYTES);
+        }
+    }
 
     public String generate(AppUser user) {
         long expiresAt = Instant.now().plusSeconds(expirationHours * 3600).getEpochSecond();
